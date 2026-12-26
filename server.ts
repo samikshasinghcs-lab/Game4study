@@ -9,6 +9,8 @@ import { DOMAINS, TOPICS, SKILLS, PREREQUISITES, ACHIEVEMENTS, BASE_STUDY_PLAN }
 import { ARCHETYPES } from './src/data/archetypes.ts';
 import { LESSONS, getLessonForSkill } from './src/data/lessons.ts';
 import { SEED_QUESTIONS, stripAnswerKey } from './src/data/questions.ts';
+import { RESOURCE_SOURCES, LEGACY_EXCLUSION_RULES } from './src/data/resourceBlueprint.ts';
+import { runFullBankQualityAudit } from './src/lib/qualityTest.ts';
 import { evaluateAnswer } from './src/lib/evaluator.ts';
 import {
   computeCurriculumCoverage,
@@ -28,7 +30,7 @@ import {
 import { runTutorInteraction, streamTutorInteraction, type TutorHistoryTurn } from './src/server/gemini.ts';
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { ensureReferenceDataSeeded, getOrCreateUserRecord, loadUserSnapshot } from './src/server/seed.ts';
-import { db } from './src/db/index.ts';
+import { db, isDatabaseConfigured } from './src/db/index.ts';
 import {
   attempts,
   examResponses,
@@ -107,6 +109,14 @@ app.get('/api/coverage', (_req, res) => {
   res.json(computeCurriculumCoverage(SEED_QUESTIONS));
 });
 
+app.get('/api/quality-report', (_req, res) => {
+  res.json({
+    ...runFullBankQualityAudit(),
+    resourceSources: RESOURCE_SOURCES,
+    legacyExclusionRules: LEGACY_EXCLUSION_RULES,
+  });
+});
+
 app.get('/api/study-plan', (_req, res) => {
   res.json({ weeks: BASE_STUDY_PLAN });
 });
@@ -166,7 +176,7 @@ app.post('/api/attempts/submit', async (req, res) => {
 
   // Optional DB persistence if authenticated via Firebase Bearer token
   const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
+  if (isDatabaseConfigured && authHeader && authHeader.startsWith('Bearer ')) {
     try {
       const { adminAuth } = await import('./src/lib/firebase-admin.ts');
       const token = authHeader.slice('Bearer '.length).trim();
@@ -324,7 +334,7 @@ app.post('/api/diagnostic/submit', async (req, res) => {
 
   // Persist immutable baseline if authenticated and not already recorded
   const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
+  if (isDatabaseConfigured && authHeader && authHeader.startsWith('Bearer ')) {
     try {
       const { adminAuth } = await import('./src/lib/firebase-admin.ts');
       const decoded = await adminAuth.verifyIdToken(authHeader.slice('Bearer '.length).trim());
@@ -629,7 +639,7 @@ app.post('/api/exams/submit', async (req, res) => {
 
   // Persist to Cloud SQL when authenticated
   const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
+  if (isDatabaseConfigured && authHeader && authHeader.startsWith('Bearer ')) {
     try {
       const { adminAuth } = await import('./src/lib/firebase-admin.ts');
       const decoded = await adminAuth.verifyIdToken(authHeader.slice('Bearer '.length).trim());

@@ -1,3 +1,4 @@
+import { ARCHETYPE_BY_ID } from '../data/archetypes.ts';
 import type {
   ContentClassification,
   LearnDifficulty,
@@ -38,6 +39,70 @@ const ELEMENTARY_PROMPT_PATTERNS: RegExp[] = [
   /^what is an antonym for\b/i,
 ];
 
+const LEGACY_MATH_PATTERNS: Array<{ code: string; regex: RegExp; message: string }> = [
+  {
+    code: 'LEG-MATH-COMPLEX',
+    regex: /\b(imaginary number|complex number|complex conjugate)\b|i\s*=\s*√\s*[-−]\s*1|√\s*[-−]\s*1|sqrt\(\s*-\s*1\s*\)|i\^2\s*=|\(\s*\d+\s*[+\-−]\s*\d*i\s*\)|\bi\s*²\s*=\s*[-−]1/i,
+    message: 'Legacy paper-SAT topic: imaginary/complex numbers (i = √−1) are excluded from the Digital SAT.',
+  },
+];
+
+const LEGACY_RW_PATTERNS: Array<{ code: string; regex: RegExp; message: string }> = [
+  {
+    code: 'LEG-RW-LINE-REFS',
+    regex: /\bas used in line\s+\d+\b|\blines?\s+\d+\s*[–—-]\s*\d+\b|\bin line\s+\d+\b/i,
+    message: 'Legacy paper-SAT format: line-number references do not appear on the Digital SAT.',
+  },
+  {
+    code: 'LEG-RW-PAIRED-EVIDENCE',
+    regex: /\bprevious question\b|\bbest evidence for the answer to\b/i,
+    message: 'Legacy paper-SAT format: two-part paired evidence questions do not appear on the Digital SAT.',
+  },
+  {
+    code: 'LEG-RW-PLACEMENT',
+    regex: /\bafter sentence\s+\d+\b|\bkeep or delete\b|\bshould the writer\b/i,
+    message: 'Legacy paper-SAT format: sentence-placement and keep/delete prompts belong to paper Writing & Language.',
+  },
+];
+
+export const MAX_DIGITAL_SAT_PASSAGE_WORDS = 185;
+
+/**
+ * Inspects a question for legacy paper-SAT artifacts (Barron's 2023 conversion rules).
+ */
+export function detectLegacyPaperSatArtifacts(q: QuestionItem): string[] {
+  const hits: string[] = [];
+  const optionValues = Object.values(q.options ?? {});
+  const textBlob = [q.passage ?? '', q.questionText ?? '', ...optionValues].join('\n');
+
+  if (q.subject === 'math') {
+    for (const rule of LEGACY_MATH_PATTERNS) {
+      if (rule.regex.test(textBlob)) {
+        hits.push(rule.message);
+      }
+    }
+  }
+
+  if (q.subject === 'rw') {
+    if (optionValues.some((opt) => /^no change\b[.!?]*$/i.test(opt.trim()))) {
+      hits.push('Legacy paper-SAT format: "NO CHANGE" answer choice is not used on the Digital SAT.');
+    }
+    for (const rule of LEGACY_RW_PATTERNS) {
+      if (rule.regex.test(textBlob)) {
+        hits.push(rule.message);
+      }
+    }
+    const passageWords = (q.passage ?? '').trim().split(/\s+/).filter(Boolean).length;
+    if (passageWords > MAX_DIGITAL_SAT_PASSAGE_WORDS) {
+      hits.push(
+        `Legacy paper-SAT passage length (${passageWords} words exceeds Digital SAT discrete limit of ${MAX_DIGITAL_SAT_PASSAGE_WORDS} words).`,
+      );
+    }
+  }
+
+  return hits;
+}
+
 function clampScore(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
@@ -46,10 +111,21 @@ function isNonEmpty(s: string | undefined): boolean {
   return typeof s === 'string' && s.trim().length > 0;
 }
 
+function getPassageWordBounds(domainId: string): { min: number; idealMin: number; max: number } {
+  if (domainId === 'rw_conventions') {
+    return { min: 12, idealMin: 18, max: 135 };
+  }
+  if (domainId === 'rw_expression') {
+    return { min: 16, idealMin: 24, max: MAX_DIGITAL_SAT_PASSAGE_WORDS };
+  }
+  return { min: 20, idealMin: 30, max: MAX_DIGITAL_SAT_PASSAGE_WORDS };
+}
+
 /**
- * Evaluates a question against the 6-dimension SAT Authenticity Rubric.
- * Answer correctness & curriculum alignment are MANDATORY gates and can never
- * be averaged away by high wording or distractor scores.
+ * Evaluates a question against the 6-dimension Digital SAT Authenticity Rubric.
+ * Answer correctness, curriculum alignment, canonical archetype linkage, and
+ * absence of legacy paper-SAT artifacts are MANDATORY gates and can never be
+ * averaged away by high wording or distractor scores.
  */
 export function evaluateSatAuthenticity(
   q: QuestionItem & { learnDifficulty?: LearnDifficulty },
@@ -93,7 +169,7 @@ export function evaluateSatAuthenticity(
     gateFailures.push('Missing step-by-step solution explanation.');
   }
 
-  // 2. Curriculum Alignment (MANDATORY GATE >= 75)
+  // 2. Curriculum Alignment + Legacy Artifact & Archetype Gates (MANDATORY GATE >= 75)
   let curriculumAlignment = 100;
   if (FOUNDATIONS_ONLY_QUESTION_IDS.has(q.id)) {
     curriculumAlignment = 20;
@@ -121,12 +197,37 @@ export function evaluateSatAuthenticity(
     gateFailures.push('Unverified generated content must pass review before entering default feeds.');
   }
 
+  // Legacy paper-SAT rejection (Barron's 2023 conversion gate)
+  const legacyArtifactsDetected = detectLegacyPaperSatArtifacts(q);
+  if (legacyArtifactsDetected.length > 0) {
+    curriculumAlignment = Math.min(curriculumAlignment, 25);
+    gateFailures.push(...legacyArtifactsDetected);
+  }
+
+  // Canonical Archetype linkage check (Architecture rule #9)
+  const archetype = q.archetypeId ? ARCHETYPE_BY_ID[q.archetypeId] : undefined;
+  let archetypeLinked = false;
+  if (!archetype) {
+    curriculumAlignment = Math.min(curriculumAlignment, 60);
+    gateFailures.push(
+      `Archetype ID "${q.archetypeId || '(missing)'}" is not registered in the canonical ARCHETYPES library.`,
+    );
+  } else if (archetype.domainId !== q.domainId || archetype.subject !== q.subject) {
+    curriculumAlignment = Math.min(curriculumAlignment, 55);
+    gateFailures.push(
+      `Archetype "${q.archetypeId}" belongs to ${archetype.domainId}/${archetype.subject}, not ${q.domainId}/${q.subject}.`,
+    );
+  } else {
+    archetypeLinked = true;
+  }
+
   // 3. Reasoning Complexity (0–100)
   let reasoningComplexity = 75;
   if (q.subject === 'rw') {
     const passageWords = (q.passage ?? '').trim().split(/\s+/).filter(Boolean).length;
-    if (passageWords >= 30 && passageWords <= 185) reasoningComplexity += 20;
-    else if (passageWords >= 15) reasoningComplexity += 8;
+    const bounds = getPassageWordBounds(q.domainId);
+    if (passageWords >= bounds.idealMin && passageWords <= bounds.max) reasoningComplexity += 20;
+    else if (passageWords >= bounds.min && passageWords <= bounds.max) reasoningComplexity += 10;
     else reasoningComplexity -= 40;
   } else {
     const stepsCount = q.solutionSteps?.length ?? 0;
@@ -173,9 +274,10 @@ export function evaluateSatAuthenticity(
   if (est >= 40 && est <= 165) difficultyAccuracy += 10;
   else difficultyAccuracy -= 15;
   if (q.difficulty === 'foundations' && OFFICIAL_SAT_DOMAINS.has(q.domainId)) {
-    // Allow valid SAT Easy items tagged 'foundations' legacy difficulty (e.g. RW-EXP-001)
-    // as long as their learnDifficulty is set cleanly and prompt passes curriculum gate.
     difficultyAccuracy -= 10;
+  }
+  if (q.learnDifficulty === 'very_hard' && est > 0 && est < 60) {
+    difficultyAccuracy -= 12;
   }
 
   const cAlign = clampScore(curriculumAlignment);
@@ -186,7 +288,11 @@ export function evaluateSatAuthenticity(
   const aCorr = clampScore(answerCorrectness);
 
   const passedMandatoryGates =
-    aCorr === 100 && cAlign >= 75 && gateFailures.length === 0;
+    aCorr === 100 &&
+    cAlign >= 75 &&
+    archetypeLinked &&
+    legacyArtifactsDetected.length === 0 &&
+    gateFailures.length === 0;
 
   const overallScore = clampScore(
     cAlign * 0.25 +
@@ -207,6 +313,8 @@ export function evaluateSatAuthenticity(
     overallScore,
     passedMandatoryGates,
     gateFailures,
+    legacyArtifactsDetected,
+    archetypeLinked,
   };
 }
 

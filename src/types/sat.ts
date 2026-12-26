@@ -40,6 +40,8 @@ export interface SatAuthenticityScore {
   overallScore: number; // weighted average (only meaningful if mandatory gates pass)
   passedMandatoryGates: boolean;
   gateFailures: string[];
+  legacyArtifactsDetected?: string[];
+  archetypeLinked?: boolean;
 }
 
 export type DrillModeId =
@@ -197,6 +199,8 @@ export interface QuestionArchetype {
   permittedFormats: QuestionFormat[];
   expectedSolutionMethod: string;
   distractorPatterns: string[];
+  sourceRefs?: string[];
+  satFormatNotes?: string;
 }
 
 export interface SolutionStep {

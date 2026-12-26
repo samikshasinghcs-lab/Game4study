@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookMarked,
   BookOpen,
   Brain,
   CheckCircle2,
@@ -24,6 +25,7 @@ import type {
   StudentState,
 } from '../types/sat.ts';
 import { FoundationPrereqGraph } from './FoundationPrereqGraph.tsx';
+import { FoundationsReferencePanel } from './FoundationsReferencePanel.tsx';
 import { FoundationUnitLesson } from './FoundationUnitLesson.tsx';
 
 interface FoundationsLabViewProps {
@@ -42,7 +44,7 @@ interface FoundationsLabViewProps {
   onOpenTutorWithContext: (topic: string, skillName: string, prompt?: string) => void;
 }
 
-type LabTab = 'math' | 'rw' | 'map';
+type LabTab = 'math' | 'rw' | 'map' | 'reference';
 
 export function FoundationsLabView({
   state,
@@ -295,6 +297,18 @@ export function FoundationsLabView({
               <GitBranch className="h-4 w-4" aria-hidden="true" />
               <span>Dependency Map</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('reference')}
+              className={`inline-flex min-h-[42px] items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold transition-colors ${
+                activeTab === 'reference'
+                  ? 'bg-[#26234C] text-white'
+                  : 'bg-white border border-[#DFD5C8] text-[#4B4E6D] hover:text-[#26234C]'
+              }`}
+            >
+              <BookMarked className="h-4 w-4" aria-hidden="true" />
+              <span>Warm-Up Drills &amp; Reference</span>
+            </button>
           </div>
 
           {/* Tab Content */}
@@ -455,6 +469,8 @@ export function FoundationsLabView({
               onSelectLesson={(lessonId) => setActiveUnitLessonId(lessonId)}
             />
           )}
+
+          {activeTab === 'reference' && <FoundationsReferencePanel />}
         </>
       )}
     </div>

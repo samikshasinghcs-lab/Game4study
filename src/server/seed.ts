@@ -1,5 +1,5 @@
 import { desc, eq } from 'drizzle-orm';
-import { db } from '../db/index.ts';
+import { db, isDatabaseConfigured } from '../db/index.ts';
 import {
   achievements,
   answerKeys,
@@ -28,6 +28,7 @@ let seedPromise: Promise<void> | null = null;
  * Called lazily on first DB-backed request (never runs eager connection probes at server boot).
  */
 export async function ensureReferenceDataSeeded(): Promise<void> {
+  if (!isDatabaseConfigured) return;
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
     try {
@@ -117,6 +118,9 @@ export async function ensureReferenceDataSeeded(): Promise<void> {
 }
 
 export async function getOrCreateUserRecord(uid: string, email: string, displayName?: string) {
+  if (!isDatabaseConfigured) {
+    return { id: 1, uid, email, displayName: displayName ?? 'SAT Scholar', createdAt: new Date() };
+  }
   try {
     const [user] = await db
       .insert(users)
@@ -159,6 +163,16 @@ export async function getOrCreateUserRecord(uid: string, email: string, displayN
 }
 
 export async function loadUserSnapshot(userId: number) {
+  if (!isDatabaseConfigured) {
+    return {
+      profile: undefined,
+      game: undefined,
+      masteryRows: [],
+      mistakeRows: [],
+      scheduleRows: [],
+      planRevisions: [],
+    };
+  }
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
   const [game] = await db.select().from(gameProgress).where(eq(gameProgress.userId, userId));
   const masteryRows = await db.select().from(mastery).where(eq(mastery.userId, userId));

@@ -449,4 +449,326 @@ export const ARCHETYPES: QuestionArchetype[] = [
     expectedSolutionMethod: 'Cross out prepositional phrases ("of the ...", "along with ..."), identify the core noun performing the action, verify singular vs plural and timeframe.',
     distractorPatterns: ['verb agreeing with object of preposition', 'participle fragment (-ing)', 'misplaced apostrophe'],
   },
+  // Additional Digital SAT Archetypes distilled from Barron's 2023 & Digital SAT taxonomy
+  {
+    id: 'ARCH-ALG-FUNC-03',
+    subject: 'math',
+    domainId: 'math_algebra',
+    skillId: 'alg_linear_functions',
+    subskill: 'Parallel & perpendicular lines',
+    title: 'Parallel & Perpendicular Slope Relationship',
+    reasoningObjective: 'Use equal slopes for parallel lines and negative reciprocals for perpendicular lines to construct or evaluate a target line.',
+    questionStructure: 'Given a line equation in standard or slope-intercept form and a point, determine the equation, slope, or intercept of a parallel or perpendicular line.',
+    requiredKnowledge: ['standard form Ax+By=C', 'negative reciprocals', 'point-slope form'],
+    testedConcepts: ['parallel_lines', 'perpendicular_lines', 'slope'],
+    expectedDifficulty: 'medium',
+    commonMisconceptions: ['negating_without_taking_reciprocal', 'reading_A_as_slope_in_standard_form'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Convert Ax + By = C to y = (−A/B)x + C/B, apply m∥ = m or m⊥ = −1/m, and substitute the given point to find the intercept.',
+    distractorPatterns: ['using −m instead of −1/m', 'using 1/m instead of −1/m', 'keeping A instead of −A/B'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-DIGITAL-PT10'],
+    satFormatNotes: 'Frequently combines standard form manipulation with parameter solving.',
+  },
+  {
+    id: 'ARCH-ALG-INEQ-02',
+    subject: 'math',
+    domainId: 'math_algebra',
+    skillId: 'alg_inequalities',
+    subskill: 'Absolute value equations & inequality systems',
+    title: 'Absolute Value Distance & Inequality Region',
+    reasoningObjective: 'Interpret |x − c| as distance from c and identify integer counts or points satisfying simultaneous linear inequalities.',
+    questionStructure: 'Solve |ax + b| ≤ c or determine which ordered pair or integer count satisfies a system of inequalities.',
+    requiredKnowledge: ['absolute value as distance', 'compound inequalities', 'coordinate region testing'],
+    testedConcepts: ['absolute_value', 'systems_of_inequalities'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['dropping_negative_branch', 'miscounting_inclusive_endpoints'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Split |u| ≤ c into −c ≤ u ≤ c (or test both branches for equality), isolate x, and verify boundary inclusion.',
+    distractorPatterns: ['only solving positive branch', 'off-by-one endpoint count'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-WORKBOOK-2025'],
+  },
+  {
+    id: 'ARCH-ADV-EQV-02',
+    subject: 'math',
+    domainId: 'math_advanced',
+    skillId: 'adv_equivalent_expr',
+    subskill: 'Radicals, rational exponents & polynomial division',
+    title: 'Rational Exponents & Remainder Structure',
+    reasoningObjective: 'Convert between radical and fractional-exponent notation accurately and rewrite rational expressions via polynomial division or remainder theorem.',
+    questionStructure: 'Rewrite (a·x^p)^(1/n), simplify a quotient (ax + b)/(x − c), or match coefficients across identical polynomial expressions.',
+    requiredKnowledge: ['exponent rules', 'root-to-fraction conversion', 'polynomial division'],
+    testedConcepts: ['rational_exponents', 'radicals', 'polynomial_division'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['swapping_index_and_power', 'forgetting_to_apply_root_to_coefficient'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Apply nth-root = power 1/n to both constant and variable factors; test a small positive value to verify equivalence.',
+    distractorPatterns: ['writing x^(n/p) instead of x^(p/n)', 'leaving coefficient un-raised'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-DIGITAL-PT10'],
+  },
+  {
+    id: 'ARCH-ADV-QUAD-03',
+    subject: 'math',
+    domainId: 'math_advanced',
+    skillId: 'adv_quadratics',
+    subskill: 'Extraneous roots & nonlinear systems',
+    title: 'Radical / Rational Extraneous Root & Linear-Quadratic Intersection',
+    reasoningObjective: 'Eliminate extraneous candidates introduced by squaring both sides or clearing variable denominators, and analyze tangent/secant intersections.',
+    questionStructure: 'Solve √(ax + b) = x + c or find intersection count between a line and a parabola.',
+    requiredKnowledge: ['principal square root >= 0', 'domain restrictions', 'discriminant'],
+    testedConcepts: ['extraneous_solutions', 'radical_equations', 'nonlinear_systems'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['accepting_negative_rhs_for_principal_root', 'ignoring_excluded_denominator'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Solve the resulting quadratic, substitute every candidate root back into the ORIGINAL equation, and discard any invalid root.',
+    distractorPatterns: ['reporting both roots when one is extraneous', 'forgetting sign check on principal root'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-WORKBOOK-2025'],
+  },
+  {
+    id: 'ARCH-ADV-EXP-02',
+    subject: 'math',
+    domainId: 'math_advanced',
+    skillId: 'adv_exponentials_funcs',
+    subskill: 'Function transformations & equivalent exponential forms',
+    title: 'Graph Shift & Exponent Rewriting',
+    reasoningObjective: 'Track how vertical/horizontal shifts f(x − h) + k and negative reflections transform intercepts and asymptotes.',
+    questionStructure: 'Given f(x) = a·b^x, find the y-intercept of g(x) = f(x − h) + k or identify the equivalent form displaying a key constant.',
+    requiredKnowledge: ['function notation', 'horizontal vs vertical shifts', 'exponent laws'],
+    testedConcepts: ['function_transformations', 'exponential_functions', 'intercepts'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['reversing_horizontal_shift_direction', 'applying_shift_to_wrong_axis'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Evaluate g(0) = f(−h) + k directly rather than guessing shift direction, and verify horizontal shift sign carefully.',
+    distractorPatterns: ['evaluating f(+h) instead of f(−h)', 'forgetting +k in the y-intercept'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-DIGITAL-PT10'],
+  },
+  {
+    id: 'ARCH-DATA-PCT-02',
+    subject: 'math',
+    domainId: 'math_data',
+    skillId: 'data_ratios_percents',
+    subskill: 'Compound & squared-unit dimensional analysis',
+    title: 'Dimensional Analysis & Squared Unit Conversion',
+    reasoningObjective: 'Cancel units algebraically and square/cube conversion factors when converting area or volume units.',
+    questionStructure: 'Convert rates (e.g., ft/s to mi/h) or area/volume measures (e.g., m² to cm² or ft³ to yd³).',
+    requiredKnowledge: ['unit conversion factors', 'squared/cubed ratios', 'rate fractions'],
+    testedConcepts: ['unit_conversion', 'dimensional_analysis', 'rates'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['applying_linear_factor_once_for_area_or_volume', 'inverting_conversion_fraction'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Write starting value as a fraction, multiply by unit-ratio fractions raised to the matching dimension power, cancel units.',
+    distractorPatterns: ['forgetting to square/cube conversion factor', 'multiplying instead of dividing'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-DIGITAL-PT10'],
+  },
+  {
+    id: 'ARCH-DATA-STAT-02',
+    subject: 'math',
+    domainId: 'math_data',
+    skillId: 'data_distributions',
+    subskill: 'Weighted mean, frequency tables & standard deviation',
+    title: 'Spread Comparison & Weighted Average',
+    reasoningObjective: 'Compare dispersion (standard deviation) across dot plots/histograms visually and compute group-weighted means without unweighted averaging errors.',
+    questionStructure: 'Given two frequency distributions or unequal group sizes, compare standard deviations or find the combined mean.',
+    requiredKnowledge: ['weighted average formula', 'spread around mean', 'frequency table indexing'],
+    testedConcepts: ['standard_deviation', 'weighted_mean', 'frequency_tables'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['averaging_group_means_equally', 'confusing_larger_mean_with_larger_sd'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Sum total values divided by total count for weighted mean; compare clustering around the center (not center location) for SD.',
+    distractorPatterns: ['simple mean of two means', 'assuming higher values mean higher SD'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-WORKBOOK-2025'],
+  },
+  {
+    id: 'ARCH-DATA-PROB-02',
+    subject: 'math',
+    domainId: 'math_data',
+    skillId: 'data_probability_inference',
+    subskill: 'Sampling bias, generalizability & margin of error',
+    title: 'Study Design & Margin of Error Evaluation',
+    reasoningObjective: 'Determine what population a sample legitimately represents, distinguish random assignment from observational association, and apply mean ± MOE bounds.',
+    questionStructure: 'Describe a survey or experiment and ask which conclusion is best supported or what interval contains the true parameter.',
+    requiredKnowledge: ['random sampling vs random assignment', 'correlation vs causation', 'margin of error'],
+    testedConcepts: ['sampling_bias', 'margin_of_error', 'experimental_design'],
+    expectedDifficulty: 'medium',
+    commonMisconceptions: ['generalizing_convenience_sample_to_all', 'claiming_causation_from_observational_data'],
+    permittedFormats: ['multiple_choice'],
+    expectedSolutionMethod: 'Check (1) who was sampled (generalizability) and (2) whether treatment was randomly assigned (causation). Compute [estimate − MOE, estimate + MOE].',
+    distractorPatterns: ['claiming cause-and-effect without random assignment', 'extending sample to broader population'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-DIGITAL-PT10'],
+  },
+  {
+    id: 'ARCH-GEO-SIM-02',
+    subject: 'math',
+    domainId: 'math_geometry',
+    skillId: 'geo_lines_triangles',
+    subskill: 'Similarity scaling of area & exterior angles',
+    title: 'Scaled Area & Nested Parallel Triangle Geometry',
+    reasoningObjective: 'Recognize that scaling linear dimensions by k scales area by k² and volume by k³, and combine exterior/vertical angle relations.',
+    questionStructure: 'Two similar polygons or nested triangles have linear ratio k; compute the ratio of areas or a missing angle/side.',
+    requiredKnowledge: ['area scaling k²', 'exterior angle theorem', 'corresponding parallel angles'],
+    testedConcepts: ['area_scaling', 'exterior_angles', 'nested_similarity'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['multiplying_area_by_k_instead_of_k_squared', 'confusing_subsegment_with_full_triangle_side'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Find linear scale factor k from corresponding full sides; square k for area or cube k for volume.',
+    distractorPatterns: ['linear factor applied to area', 'using trapezoid side instead of full triangle side'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-SUPPLEMENT-REF'],
+  },
+  {
+    id: 'ARCH-GEO-CIRC-02',
+    subject: 'math',
+    domainId: 'math_geometry',
+    skillId: 'geo_circles_volume',
+    subskill: 'Arc length, sector area, radians & 3D volume scaling',
+    title: 'Proportional Circle Arcs & 3D Scaling',
+    reasoningObjective: 'Relate central angle, arc length, and sector area via angle/360° (or rad/2π), and apply cubic scaling to similar 3D solids.',
+    questionStructure: 'Compute arc length, radian angle, sector area, or volume change when radius/height of a cylinder, cone, or sphere changes.',
+    requiredKnowledge: ['degree-radian conversion', 'circumference & area formulas', 'volume scaling'],
+    testedConcepts: ['arc_length', 'radians', 'sector_area', 'volume_scaling'],
+    expectedDifficulty: 'medium',
+    commonMisconceptions: ['using_diameter_in_r_squared', 'forgetting_ratio_for_cone_or_sphere'],
+    permittedFormats: ['multiple_choice', 'student_produced_response'],
+    expectedSolutionMethod: 'Use central_angle / full_turn = arc / (2πr) = sector / (πr²). Substitute factor changes directly into the volume formula.',
+    distractorPatterns: ['returning full circumference instead of arc', 'doubling volume when radius doubles instead of multiplying by 4 or 8'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-SUPPLEMENT-REF'],
+  },
+  {
+    id: 'ARCH-RW-STR-02',
+    subject: 'rw',
+    domainId: 'rw_craft_structure',
+    skillId: 'rw_structure_purpose',
+    subskill: 'Cross-text connections (Text 1 & Text 2)',
+    title: 'Cross-Text Perspective & Methodological Relationship',
+    reasoningObjective: 'Compare scope, claim, and evidentiary focus across two short paired passages without collapsing nuanced qualification into simple contradiction.',
+    questionStructure: 'Text 1 (45–80w) and Text 2 (45–80w) followed by "Based on the texts, how would the author of Text 2 most likely respond to the claim in Text 1?"',
+    requiredKnowledge: ['author perspective', 'qualification vs refutation', 'scope tracking'],
+    testedConcepts: ['cross_text_connections', 'perspective_comparison'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['treating_partial_qualification_as_total_rejection', 'reversing_text1_and_text2_speakers'],
+    permittedFormats: ['multiple_choice'],
+    expectedSolutionMethod: 'Write a 6-word summary of Text 1’s claim and Text 2’s reaction/finding; eliminate choices that invent disagreement or swap speakers.',
+    distractorPatterns: ['extreme disagreement when Text 2 merely qualifies', 'attribute swap between Text 1 and Text 2'],
+    sourceRefs: ['SRC-DIGITAL-PT10', 'SRC-WORKBOOK-2025'],
+    satFormatNotes: 'Distinctive Digital SAT Reading format replacing legacy long paired passages.',
+  },
+  {
+    id: 'ARCH-RW-FRM-02',
+    subject: 'rw',
+    domainId: 'rw_conventions',
+    skillId: 'rw_form_structure_sense',
+    subskill: 'Dangling modifiers, parallelism & logical comparisons',
+    title: 'Modifier Attachment, Parallelism & Comparison Precision',
+    reasoningObjective: 'Ensure introductory participial/modifying phrases logically describe the very next noun subject and preserve parallel grammatical structure.',
+    questionStructure: 'Introductory descriptive modifier followed by a comma and a blank choosing which noun phrase or parallel clause begins the main clause.',
+    requiredKnowledge: ['dangling modifier rule', 'parallel series structure', 'logical comparison (that of / those of)'],
+    testedConcepts: ['modifiers', 'parallelism', 'logical_comparisons'],
+    expectedDifficulty: 'advanced',
+    commonMisconceptions: ['placing_possessive_or_object_after_modifier_comma', 'comparing_a_noun_to_a_person_or_place'],
+    permittedFormats: ['multiple_choice'],
+    expectedSolutionMethod: 'Ask "Who or what literally performs the opening phrase?" The exact answer must appear immediately after the comma.',
+    distractorPatterns: ['possessive noun separating subject from modifier', 'passive voice hiding logical actor'],
+    sourceRefs: ['SRC-BARRONS-2023', 'SRC-DIGITAL-PT10'],
+  },
 ];
+
+export const ARCHETYPE_BY_ID: Record<string, QuestionArchetype> = Object.fromEntries(
+  ARCHETYPES.map((a) => [a.id, a]),
+);
+
+/**
+ * Deterministically maps a question's skillId + subskill/text metadata to a real,
+ * registered canonical ARCH-* ID in ARCHETYPES so no verified bank question relies
+ * on an orphaned or placeholder archetype identifier.
+ */
+export function resolveCanonicalArchetypeId(q: {
+  archetypeId?: string;
+  skillId: string;
+  domainId: string;
+  subskill?: string;
+  questionText?: string;
+  passage?: string;
+}): string {
+  if (q.archetypeId && ARCHETYPE_BY_ID[q.archetypeId]) {
+    const existing = ARCHETYPE_BY_ID[q.archetypeId];
+    if (existing.domainId === q.domainId) {
+      return existing.id;
+    }
+  }
+
+  const hay = `${q.subskill ?? ''} ${q.questionText ?? ''} ${q.passage ?? ''}`.toLowerCase();
+
+  switch (q.skillId) {
+    case 'found_fractions_core':
+    case 'found_signed_ops':
+      return 'ARCH-FOUND-FRAC-01';
+    case 'alg_linear_equations':
+      if (/infinite|no solution|no-solution|constant condition|parameter/.test(hay)) {
+        return 'ARCH-ALG-LIN1-02';
+      }
+      return 'ARCH-ALG-LIN1-01';
+    case 'alg_linear_functions':
+      if (/parallel|perpendicular/.test(hay)) return 'ARCH-ALG-FUNC-03';
+      if (/table|two points|equation/.test(hay)) return 'ARCH-ALG-FUNC-02';
+      return 'ARCH-ALG-FUNC-01';
+    case 'alg_systems':
+      return 'ARCH-ALG-SYS-01';
+    case 'alg_inequalities':
+      if (/absolute value|system of.*inequalit|\|[^|]+\|/.test(hay)) return 'ARCH-ALG-INEQ-02';
+      return 'ARCH-ALG-INEQ-01';
+    case 'adv_equivalent_expr':
+      if (/radical|rational exponent|division|remainder|exponent/.test(hay)) return 'ARCH-ADV-EQV-02';
+      return 'ARCH-ADV-EQV-01';
+    case 'adv_quadratics':
+      if (/extraneous|radical equation|linear-quadratic|intersection/.test(hay)) return 'ARCH-ADV-QUAD-03';
+      if (/discriminant|no real|one real|two real|number of.*solution/.test(hay)) return 'ARCH-ADV-QUAD-01';
+      return 'ARCH-ADV-QUAD-02';
+    case 'adv_exponentials_funcs':
+      if (/shift|transform|equivalent exponential|reflection/.test(hay)) return 'ARCH-ADV-EXP-02';
+      return 'ARCH-ADV-EXP-01';
+    case 'data_ratios_percents':
+      if (/unit conversion|square area|compound unit|cubic|km|mile|foot|feet|second/.test(hay)) {
+        return 'ARCH-DATA-PCT-02';
+      }
+      return 'ARCH-DATA-PCT-01';
+    case 'data_distributions':
+      if (/weighted mean|standard deviation|frequency table/.test(hay)) return 'ARCH-DATA-STAT-02';
+      return 'ARCH-DATA-STAT-01';
+    case 'data_probability_inference':
+      if (/sampling|generaliz|margin of error|observational|randomized|survey|experiment/.test(hay)) {
+        return 'ARCH-DATA-PROB-02';
+      }
+      return 'ARCH-DATA-PROB-01';
+    case 'geo_lines_triangles':
+      if (/area|exterior angle|nested/.test(hay)) return 'ARCH-GEO-SIM-02';
+      return 'ARCH-GEO-SIM-01';
+    case 'geo_right_trig':
+      return 'ARCH-GEO-TRIG-01';
+    case 'geo_circles_volume':
+      if (/radian|arc length|sector|volume|cylinder|cone|sphere/.test(hay)) return 'ARCH-GEO-CIRC-02';
+      return 'ARCH-GEO-CIRC-01';
+    case 'rw_central_ideas':
+      return 'ARCH-RW-CENT-01';
+    case 'rw_command_evidence':
+      return 'ARCH-RW-EVID-01';
+    case 'rw_inferences':
+      return 'ARCH-RW-INF-01';
+    case 'rw_words_context':
+      return 'ARCH-RW-VOC-01';
+    case 'rw_structure_purpose':
+      if (/text 1|text 2|cross-text/.test(hay)) return 'ARCH-RW-STR-02';
+      return 'ARCH-RW-STR-01';
+    case 'rw_transitions':
+      return 'ARCH-RW-TRN-01';
+    case 'rw_rhetorical_synthesis':
+      return 'ARCH-RW-SYN-01';
+    case 'rw_boundaries':
+      return 'ARCH-RW-BND-01';
+    case 'rw_form_structure_sense':
+      if (/modifier|parallel|comparison|dangling/.test(hay)) return 'ARCH-RW-FRM-02';
+      return 'ARCH-RW-FRM-01';
+    default: {
+      const fallback = ARCHETYPES.find((a) => a.domainId === q.domainId);
+      return fallback?.id ?? 'ARCH-ALG-LIN1-01';
+    }
+  }
+}
+

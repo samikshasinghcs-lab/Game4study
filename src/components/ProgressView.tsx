@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ACHIEVEMENTS, BASE_STUDY_PLAN, DOMAINS, SKILLS } from '../data/curriculum.ts';
 import { ARCHETYPES } from '../data/archetypes.ts';
+import { QualityAuditPanel } from './QualityAuditPanel.tsx';
 import {
   computeCurriculumCoverage,
   getEstimatedScoresFromMastery,
@@ -236,7 +237,7 @@ export function ProgressView({
     errors: Array<{ index: number; id?: string; reasons: string[] }>;
     isError?: boolean;
   } | null>(null);
-  const [bankFilter, setBankFilter] = useState<'coverage' | 'archetypes' | 'import' | 'review'>('coverage');
+  const [bankFilter, setBankFilter] = useState<'coverage' | 'quality' | 'archetypes' | 'import' | 'review'>('coverage');
 
   // Edit Goal & Availability Modal state
   const [goalModalOpen, setGoalModalOpen] = useState(false);
@@ -968,6 +969,7 @@ export function ProgressView({
           <div className="flex flex-wrap gap-2">
             {[
               { id: 'coverage', label: 'Coverage Report' },
+              { id: 'quality', label: 'Quality Audit' },
               { id: 'archetypes', label: `Archetype Library (${ARCHETYPES.length})` },
               { id: 'import', label: 'Import JSON Dataset' },
               { id: 'review', label: `Review Queue (${coverage.totalPendingQuestions})` },
@@ -1052,6 +1054,8 @@ export function ProgressView({
               </p>
             </div>
           )}
+
+          {bankFilter === 'quality' && <QualityAuditPanel />}
 
           {bankFilter === 'archetypes' && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

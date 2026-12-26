@@ -1,3 +1,4 @@
+import { resolveCanonicalArchetypeId } from '../archetypes.ts';
 import type {
   Difficulty,
   LearnDifficulty,
@@ -67,7 +68,13 @@ export function makeMcq(inp: LearnMcqInput): LearnQuestion {
     topicId: inp.topicId,
     skillId: inp.skillId,
     subskill: inp.subskill,
-    archetypeId: `learn_${inp.skillId}_${inp.learnDifficulty}`,
+    archetypeId: resolveCanonicalArchetypeId({
+      skillId: inp.skillId,
+      domainId: inp.domainId,
+      subskill: inp.subskill,
+      questionText: inp.questionText,
+      passage: inp.passage,
+    }),
     difficulty: mapLegacyDifficulty(inp.learnDifficulty),
     learnDifficulty: inp.learnDifficulty,
     format: 'multiple_choice' as QuestionFormat,
@@ -132,7 +139,12 @@ export function makeSpr(inp: LearnSprInput): LearnQuestion {
     topicId: inp.topicId,
     skillId: inp.skillId,
     subskill: inp.subskill,
-    archetypeId: `learn_${inp.skillId}_${inp.learnDifficulty}`,
+    archetypeId: resolveCanonicalArchetypeId({
+      skillId: inp.skillId,
+      domainId: inp.domainId,
+      subskill: inp.subskill,
+      questionText: inp.questionText,
+    }),
     difficulty: mapLegacyDifficulty(inp.learnDifficulty),
     learnDifficulty: inp.learnDifficulty,
     format: 'student_produced_response' as QuestionFormat,
