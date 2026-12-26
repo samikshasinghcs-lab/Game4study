@@ -1,0 +1,6 @@
+{
+  "name": "SAT QUEST",
+  "description": "Personal AI-powered Digital SAT preparation system built around first-principles understanding, adaptive practice, verified question archetypes, and realistic modular exam simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
