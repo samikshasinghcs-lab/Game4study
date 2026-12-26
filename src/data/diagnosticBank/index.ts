@@ -1,3 +1,4 @@
+import { resolveCanonicalArchetypeId } from '../archetypes.ts';
 import type { QuestionItem } from '../../types/sat.ts';
 import { RW_MODULE_1_QUESTIONS as RAW_RW_M1 } from './rwModule1.ts';
 import { RW_MODULE_2A_QUESTIONS as RAW_RW_M2A } from './rwModule2A.ts';
@@ -10,12 +11,23 @@ const LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 /**
  * Deterministically balances multiple-choice answer key positions (A/B/C/D)
- * across each module while remapping option text and distractorExplanations
- * together losslessly so no position bias exists in any sitting.
+ * across each module and links each item to a canonical ARCH-* archetype ID
+ * while remapping option text and distractorExplanations losslessly.
  */
 function balanceModuleAnswerKeys(items: QuestionItem[], offset: number): QuestionItem[] {
   let mcqIndex = 0;
-  return items.map((q) => {
+  return items.map((raw) => {
+    const q: QuestionItem = {
+      ...raw,
+      archetypeId: resolveCanonicalArchetypeId({
+        archetypeId: raw.archetypeId,
+        skillId: raw.skillId,
+        domainId: raw.domainId,
+        subskill: raw.subskill,
+        questionText: raw.questionText,
+        passage: raw.passage,
+      }),
+    };
     if (q.format !== 'multiple_choice' || !q.options) return q;
     const targetLetter = LETTERS[(mcqIndex + offset) % 4];
     mcqIndex += 1;

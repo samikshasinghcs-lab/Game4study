@@ -38,6 +38,7 @@ import {
   selectModule2Route,
 } from '../lib/diagnosticEngine.ts';
 import { useShiko } from '../context/ShikoContext.tsx';
+import type { DailyMockPlan } from '../lib/dailyMockEngine.ts';
 import type {
   DiagnosticSessionState,
   DiagnosticSnapshot,
@@ -51,6 +52,7 @@ import { ShikoAvatar } from './ShikoCompanion.tsx';
 
 interface FullSatExamProps {
   mode: 'diagnostic' | 'simulator';
+  dailyMockPlan?: DailyMockPlan;
   initialSession?: DiagnosticSessionState | null;
   onComplete: (snapshot: DiagnosticSnapshot) => void;
   onExit?: () => void;
@@ -114,6 +116,7 @@ const CALC_KEYS = [
 
 export function FullSatExam({
   mode,
+  dailyMockPlan,
   initialSession,
   onComplete,
   onExit,
@@ -126,8 +129,14 @@ export function FullSatExam({
     }
     const fresh = createInitialExamSession({
       mode,
-      rwModule1QuestionIds: RW_MODULE_1_QUESTIONS.map((q) => q.id),
-      mathModule1QuestionIds: MATH_MODULE_1_QUESTIONS.map((q) => q.id),
+      rwModule1QuestionIds:
+        mode === 'simulator' && dailyMockPlan
+          ? dailyMockPlan.rwModule1Ids
+          : RW_MODULE_1_QUESTIONS.map((q) => q.id),
+      mathModule1QuestionIds:
+        mode === 'simulator' && dailyMockPlan
+          ? dailyMockPlan.mathModule1Ids
+          : MATH_MODULE_1_QUESTIONS.map((q) => q.id),
     });
     saveExamSession(fresh);
     return fresh;
@@ -272,13 +281,18 @@ export function FullSatExam({
     if (prev.stage === 'rw1') {
       const m1 = resolveQuestions(prev.rwModule1QuestionIds);
       const routing = selectModule2Route(m1, prev.answers);
-      const m2Pool = routing.route === 'higher' ? RW_MODULE_2B_QUESTIONS : RW_MODULE_2A_QUESTIONS;
+      const m2Ids =
+        mode === 'simulator' && dailyMockPlan
+          ? routing.route === 'higher'
+            ? dailyMockPlan.rwModule2BIds
+            : dailyMockPlan.rwModule2AIds
+          : (routing.route === 'higher' ? RW_MODULE_2B_QUESTIONS : RW_MODULE_2A_QUESTIONS).map((q) => q.id);
       const next: DiagnosticSessionState = {
         ...prev,
         stage: 'rw_transition',
         questionIndex: 0,
         rwRoute: routing.route,
-        rwModule2QuestionIds: m2Pool.map((q) => q.id),
+        rwModule2QuestionIds: m2Ids,
         moduleEndsAtMs: nowMs,
         updatedAt: new Date(nowMs).toISOString(),
       };
@@ -308,13 +322,18 @@ export function FullSatExam({
     if (prev.stage === 'math1') {
       const m1 = resolveQuestions(prev.mathModule1QuestionIds);
       const routing = selectModule2Route(m1, prev.answers);
-      const m2Pool = routing.route === 'higher' ? MATH_MODULE_2B_QUESTIONS : MATH_MODULE_2A_QUESTIONS;
+      const m2Ids =
+        mode === 'simulator' && dailyMockPlan
+          ? routing.route === 'higher'
+            ? dailyMockPlan.mathModule2BIds
+            : dailyMockPlan.mathModule2AIds
+          : (routing.route === 'higher' ? MATH_MODULE_2B_QUESTIONS : MATH_MODULE_2A_QUESTIONS).map((q) => q.id);
       const next: DiagnosticSessionState = {
         ...prev,
         stage: 'math_transition',
         questionIndex: 0,
         mathRoute: routing.route,
-        mathModule2QuestionIds: m2Pool.map((q) => q.id),
+        mathModule2QuestionIds: m2Ids,
         moduleEndsAtMs: nowMs,
         updatedAt: new Date(nowMs).toISOString(),
       };
@@ -341,7 +360,7 @@ export function FullSatExam({
       clearExamSession(mode);
       onComplete(snapshot);
     }
-  }, [flushCurrentQuestionTime, mode, onComplete, resolveQuestions]);
+  }, [dailyMockPlan, flushCurrentQuestionTime, mode, onComplete, resolveQuestions]);
 
   // Start next timed module after transition / break
   const startStage = useCallback((nextStage: FullExamStage) => {

@@ -1,6 +1,6 @@
-import { BookOpen, Brain, Compass, Home, LineChart, Target } from 'lucide-react';
+import { BookOpen, Brain, Compass, Flame, Home, LineChart, Target } from 'lucide-react';
 
-export type NavTab = 'dashboard' | 'foundations' | 'learn' | 'practice' | 'simulator' | 'progress';
+export type NavTab = 'dashboard' | 'foundations' | 'learn' | 'practice' | 'daily' | 'simulator' | 'progress';
 
 interface TopNavProps {
   activeTab: NavTab;
@@ -13,6 +13,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; mobileLabel: string; icon: t
   { id: 'foundations', label: 'Lab', mobileLabel: 'Lab', icon: Brain },
   { id: 'learn', label: 'Learn', mobileLabel: 'Learn', icon: BookOpen },
   { id: 'practice', label: 'Drill', mobileLabel: 'Drill', icon: Target },
+  { id: 'daily', label: 'Daily', mobileLabel: 'Daily', icon: Flame },
   { id: 'simulator', label: 'Exam', mobileLabel: 'Exam', icon: Compass },
   { id: 'progress', label: 'Plan', mobileLabel: 'Plan', icon: LineChart },
 ];
@@ -38,8 +39,8 @@ export function TopNav({ activeTab, onNavigate, onStartDiagnostic }: TopNavProps
             <span>SAT QUEST</span>
           </button>
 
-          {/* Zone 2: 6 concise single-line text links */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5 lg:gap-6">
+          {/* Zone 2: 7 concise single-line text links */}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-4 lg:gap-6">
             {NAV_ITEMS.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -74,7 +75,7 @@ export function TopNav({ activeTab, onNavigate, onStartDiagnostic }: TopNavProps
       {/* Mobile thumb-friendly bottom navigation (56px height) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[56px] items-center justify-around border-t border-[#EDE4D8] bg-[#FFF9F2]/95 px-1 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[56px] items-center justify-around border-t border-[#EDE4D8] bg-[#FFF9F2]/95 px-0.5 backdrop-blur md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -84,7 +85,7 @@ export function TopNav({ activeTab, onNavigate, onStartDiagnostic }: TopNavProps
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className={`flex min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`flex min-w-[44px] flex-1 max-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 active ? 'bg-[#F0EBFF] text-[#352275]' : 'text-[#6C6E8A]'
               }`}
             >

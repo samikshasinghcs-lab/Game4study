@@ -2,11 +2,13 @@ import {
   ArrowRight,
   BookOpen,
   Brain,
+  Calculator,
   Castle,
   Compass,
   Crosshair,
   Crown,
   Feather,
+  Flame,
   Flower2,
   Gauge,
   PenTool,
@@ -21,6 +23,11 @@ import {
 } from 'lucide-react';
 import { DOMAINS, SKILLS } from '../data/curriculum.ts';
 import { calculateLevelFromXp, getEstimatedScoresFromMastery } from '../lib/adaptive.ts';
+import {
+  computeDailyChallengeStats,
+  formatReadableDateKey,
+  getTodayDateKey,
+} from '../lib/dailyChallenge.ts';
 import { getDomainWorld, type DomainWorldTheme } from '../lib/studyPlan.ts';
 import type { DrillModeId, GameMode, StudentState } from '../types/sat.ts';
 import type { NavTab } from './TopNav.tsx';
@@ -89,6 +96,33 @@ const DRILL_MODE_CARDS: Array<{
     iconText: 'text-[#2563EB]',
   },
   {
+    drillMode: 'mixed_math',
+    title: 'Mixed Math',
+    desc: 'All four official Math domains with MCQ and Student-Produced Response items.',
+    icon: Calculator,
+    cardCls: 'bg-[#E7F9F4] border-[#8ED6C4] hover:border-[#0F7B78]',
+    iconBg: 'bg-white',
+    iconText: 'text-[#0F7B78]',
+  },
+  {
+    drillMode: 'mixed_rw',
+    title: 'Mixed Reading & Writing',
+    desc: 'All four official RW domains in randomized exam-style order.',
+    icon: BookOpen,
+    cardCls: 'bg-[#F3EEFF] border-[#C9B6FA] hover:border-[#7C3AED]',
+    iconBg: 'bg-white',
+    iconText: 'text-[#7C3AED]',
+  },
+  {
+    drillMode: 'hard_sat',
+    title: 'Hard SAT Practice',
+    desc: 'Strictly Hard and Very Hard multi-step reasoning problems only.',
+    icon: Flame,
+    cardCls: 'bg-[#FFE4EC] border-[#F5B0C4] hover:border-[#9F1239]',
+    iconBg: 'bg-white',
+    iconText: 'text-[#9F1239]',
+  },
+  {
     drillMode: 'mistake_hunter',
     title: 'Mistake Hunter',
     desc: 'Redemption sets built from fresh items sharing your previously missed skills.',
@@ -99,7 +133,7 @@ const DRILL_MODE_CARDS: Array<{
   },
   {
     drillMode: 'precision_training',
-    title: 'Precision Training',
+    title: 'Topic & Skill Practice',
     desc: 'Focused single-skill mastery reps with instant step-by-step verification.',
     icon: SlidersHorizontal,
     cardCls: 'bg-[#F0EBFF] border-[#D0C2FB] hover:border-[#7C5CE6]',
@@ -121,6 +155,8 @@ const BLOCK_STYLES: Record<string, string> = {
   warmup: 'bg-[#FFF7D6] border-[#F3D27A] text-[#5C3806]',
   lesson: 'bg-[#F0EBFF] border-[#C2B1FA] text-[#352275]',
   practice: 'bg-[#E8F4FF] border-[#9FC8FA] text-[#1A3A78]',
+  daily_challenge: 'bg-[#FFE4EC] border-[#F5B0C4] text-[#6E0D28]',
+  mock_exam: 'bg-[#FEF3C7] border-[#F59E0B] text-[#78350F]',
   review: 'bg-[#FFECE4] border-[#F5B096] text-[#6B2714]',
   timed: 'bg-[#E6FBF3] border-[#9ADEC5] text-[#0F4C3A]',
 };
@@ -154,6 +190,9 @@ export function DashboardView({
   const targetTotal = state.targetScore || 1600;
   const timelineMonths = Math.max(1, Math.round((state.timelineWeeks || 20) / 4));
   const dailyBlocks = state.studyPlan?.dailySchedule ?? [];
+  const todayKey = getTodayDateKey();
+  const dailyStats = computeDailyChallengeStats(state.dailyChallengeHistory ?? [], todayKey);
+  const lastMock = state.examHistory[0] ?? null;
 
   const domainScore = (domainId: string) => {
     const domainSkills = SKILLS.filter((s) => s.domainId === domainId);
@@ -339,6 +378,69 @@ export function DashboardView({
         </div>
       </section>
 
+      {/* Daily Hard SAT Challenge & Daily Full Mock Hub */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => onNavigate('daily')}
+          className="flex flex-col justify-between gap-4 rounded-3xl border border-[#F5B0C4] bg-gradient-to-br from-[#FFF1F5] via-[#FFF9F2] to-[#FCE8F2] p-5 sm:p-6 text-left shadow-xs transition-transform hover:-translate-y-0.5"
+        >
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wide text-[#9F1239]">
+              <span className="inline-flex items-center gap-1.5">
+                <Flame className="h-4 w-4" aria-hidden="true" />
+                Daily Hard SAT Challenge
+              </span>
+              <span className="tabular-nums normal-case font-semibold">
+                {dailyStats.currentStreak}d streak
+              </span>
+            </div>
+            <div className="font-display text-lg font-extrabold text-[#26234C]">
+              {dailyStats.completedToday
+                ? `Completed · ${formatReadableDateKey(todayKey)}`
+                : `6 Hard Qs · ${formatReadableDateKey(todayKey)}`}
+            </div>
+            <p className="text-xs leading-relaxed text-[#4B4E6D]">
+              Fresh daily rotation across all eight official domains: 3 Math (incl. SPR) and 3 Reading &amp; Writing. Zero overlap with Learn or Drill.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#9F1239]">
+            <span>{dailyStats.completedToday ? 'Review / Replay Challenge' : 'Start Daily Challenge'}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('simulator')}
+          className="flex flex-col justify-between gap-4 rounded-3xl border border-[#F3D27A] bg-gradient-to-br from-[#FFF9E6] via-[#FFFDF7] to-[#E8F4FF] p-5 sm:p-6 text-left shadow-xs transition-transform hover:-translate-y-0.5"
+        >
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wide text-[#B4690E]">
+              <span className="inline-flex items-center gap-1.5">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                Daily Full-Length Mock
+              </span>
+              <span className="tabular-nums normal-case font-semibold">
+                {state.examHistory.length} saved
+              </span>
+            </div>
+            <div className="font-display text-lg font-extrabold text-[#26234C]">
+              98-Question Adaptive Mock ({formatReadableDateKey(todayKey)})
+            </div>
+            <p className="text-xs leading-relaxed text-[#4B4E6D]">
+              {lastMock
+                ? `Latest practice estimate: ${lastMock.totalEstimatedScore}/1600 (RW ${lastMock.rwEstimatedScore} · Math ${lastMock.mathEstimatedScore}). Track deltas against your previous mock.`
+                : 'RW 2×27 (32m each), 10m break, Math 2×22 (35m each) with full Module 1 adaptive routing and practice score estimates.'}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#5C3806]">
+            <span>Open Daily Mock Simulator</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </button>
+      </section>
+
       {/* 3-Step SAT Preparation Roadmap (always visible) */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
@@ -437,8 +539,9 @@ export function DashboardView({
                   key={`${block.label}_${i}`}
                   type="button"
                   onClick={() => {
-                    if (block.activityType === 'lesson') onNavigate('foundations');
-                    else if (block.activityType === 'timed') onNavigate('simulator');
+                    if (block.activityType === 'lesson') onNavigate('learn');
+                    else if (block.activityType === 'daily_challenge') onNavigate('daily');
+                    else if (block.activityType === 'mock_exam' || block.activityType === 'timed') onNavigate('simulator');
                     else if (block.activityType === 'review') onNavigate('progress');
                     else onLaunchMode('practice');
                   }}
@@ -614,7 +717,7 @@ export function DashboardView({
         <div>
           <h2 className="font-display text-xl font-extrabold text-[#26234C]">Drill Training Modes</h2>
           <p className="text-sm text-[#6C6E8A]">
-            Six distinct deliberate-practice engines sharing the verified SAT bank — Study XP is tracked separately from academic mastery.
+            Nine dedicated deliberate-practice engines using an original Drill bank separate from Learn — Study XP is tracked separately from academic mastery.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

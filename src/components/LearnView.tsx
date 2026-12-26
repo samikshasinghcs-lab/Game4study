@@ -19,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DOMAINS, SKILLS } from '../data/curriculum.ts';
+import { getOfficialTopicsForDomain } from '../data/satTaxonomy.ts';
 import { SHARED_SAT_QUESTION_BANK } from '../data/sharedSatBank.ts';
 import { stripAnswerKey } from '../data/questions.ts';
 import { evaluateSafeArithmetic } from '../lib/diagnosticEngine.ts';
@@ -776,6 +777,45 @@ export function LearnView({
             </div>
           )}
         </div>
+
+        {/* Official 30-Topic Curriculum Focus Strip */}
+        {selectedDomainId !== 'all' && (() => {
+          const domainTopics = getOfficialTopicsForDomain(selectedDomainId);
+          const relevantTopics =
+            selectedSkillId !== 'all'
+              ? domainTopics.filter((t) => t.parentSkillId === selectedSkillId)
+              : domainTopics;
+          if (relevantTopics.length === 0) return null;
+          return (
+            <div className="border-t border-[#F2EAE0] pt-3 space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-[#5046C7]">
+                Official Digital SAT Topics ({relevantTopics.length} of 30) · Subskills &amp; Focus
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {relevantTopics.map((topic) => (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => handleSelectSkill(topic.parentSkillId)}
+                    className={`rounded-2xl border p-3 text-left transition-colors ${
+                      selectedSkillId === topic.parentSkillId
+                        ? 'border-[#6344C6] bg-[#F4F0FF]'
+                        : 'border-[#EDE4D8] bg-[#FFFDF9] hover:border-[#C2B1FA]'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-[#26234C]">{topic.title}</div>
+                    <div className="mt-1 text-[11px] leading-snug text-[#4B4E6D]">
+                      {topic.subskills.slice(0, 2).join(' · ')}
+                    </div>
+                    <div className="mt-1 text-[10px] font-semibold text-[#6344C6]">
+                      {topic.satFocusNote}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Main Question Practice Workspace */}

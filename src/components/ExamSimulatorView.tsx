@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -11,6 +11,13 @@ import {
 } from 'lucide-react';
 import { DOMAINS } from '../data/curriculum.ts';
 import { getDiagnosticQuestionById } from '../data/diagnosticBank/index.ts';
+import { formatReadableDateKey } from '../lib/dailyChallenge.ts';
+import {
+  buildDailyMockPlan,
+  computeMockDeltas,
+  getExamAccuracyPct,
+  getExamAvgSecondsPerQuestion,
+} from '../lib/dailyMockEngine.ts';
 import {
   EXAM_MODULE_SPECS,
   TOTAL_EXAM_QUESTIONS,
@@ -58,13 +65,20 @@ function formatClockBrief(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+function formatDelta(val: number, suffix = ''): string {
+  if (val === 0) return `0${suffix}`;
+  return `${val > 0 ? '+' : ''}${val}${suffix}`;
+}
+
 export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorViewProps) {
   const shiko = useShiko();
+  const dailyMock = useMemo(() => buildDailyMockPlan(), []);
   const [stage, setStage] = useState<SimulatorStage>('intro');
   const [savedSession, setSavedSession] = useState<DiagnosticSessionState | null>(null);
   const [activeResumeSession, setActiveResumeSession] = useState<DiagnosticSessionState | null>(null);
   const [lastSnapshot, setLastSnapshot] = useState<DiagnosticSnapshot | null>(null);
   const [result, setResult] = useState<ExamSessionSummary | null>(null);
+  const [previousForResult, setPreviousForResult] = useState<ExamSessionSummary | null>(null);
   const [showReview, setShowReview] = useState(false);
 
   useEffect(() => {
@@ -78,6 +92,7 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
     setSavedSession(null);
     setActiveResumeSession(null);
     setResult(null);
+    setPreviousForResult(null);
     setLastSnapshot(null);
     setStage('exam');
     shiko.curious('Full 98-question adaptive simulation started! I’ll rest quietly while each timer runs.');
@@ -93,10 +108,30 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
     return (
       <FullSatExam
         mode="simulator"
+        dailyMockPlan={dailyMock}
         initialSession={activeResumeSession}
         onComplete={(snapshot) => {
           clearExamSession('simulator');
-          const summary = snapshotToExamSummary(snapshot, state.examHistory.length + 1);
+          const base = snapshotToExamSummary(snapshot, state.examHistory.length + 1);
+          const totalCorrect =
+            base.rwModule1Correct +
+            base.rwModule2Correct +
+            base.mathModule1Correct +
+            base.mathModule2Correct;
+          const totalQs =
+            base.rwModule1Total +
+            base.rwModule2Total +
+            base.mathModule1Total +
+            base.mathModule2Total;
+          const summary: ExamSessionSummary = {
+            ...base,
+            title: dailyMock.title,
+            mockDate: dailyMock.mockDate,
+            examKind: 'daily_mock',
+            accuracyPct: totalQs > 0 ? Math.round((totalCorrect / totalQs) * 100) : 0,
+            avgSecondsPerQuestion: totalQs > 0 ? Math.round(base.totalDurationSeconds / totalQs) : 0,
+          };
+          setPreviousForResult(state.examHistory[0] ?? null);
           setSavedSession(null);
           setActiveResumeSession(null);
           setLastSnapshot(snapshot);
@@ -114,6 +149,10 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
   }
 
   if (stage === 'results' && result) {
+    const resultDelta = computeMockDeltas(result, previousForResult);
+    const resultAcc = getExamAccuracyPct(result);
+    const resultAvgSec = getExamAvgSecondsPerQuestion(result);
+
     return (
       <div className="mx-auto max-w-4xl space-y-6 pb-20 md:pb-12">
         <div className="space-y-6 rounded-3xl border border-[#EDE4D8] bg-white p-6 shadow-sm sm:p-8">
@@ -122,12 +161,27 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
               <ShikoAvatar mood="celebrate" size={76} className="hidden sm:block" />
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-[#0E6A4E]">
-                  Full Adaptive Simulation Complete
+                  {result.title} Complete · Practice Estimate
                 </div>
                 <h2 className="mt-1 font-display text-3xl font-bold tabular-nums text-[#26234C]">
                   Estimated Score: {result.totalEstimatedScore} / 1600
+                  {resultDelta && (
+                    <span
+                      className={`ml-2.5 text-lg font-extrabold ${
+                        resultDelta.totalDelta >= 0 ? 'text-[#15805D]' : 'text-[#BE123C]'
+                      }`}
+                    >
+                      ({formatDelta(resultDelta.totalDelta)} vs prev)
+                    </span>
+                  )}
                 </h2>
-                <p className="mt-1 text-xs text-[#6C6E8A]">{result.disclaimer}</p>
+                <p className="mt-1 text-xs text-[#6C6E8A] tabular-nums">
+                  Accuracy: {resultAcc}%
+                  {resultDelta ? ` (${formatDelta(resultDelta.accuracyDeltaPct, '%')})` : ''} · Avg time:{' '}
+                  {resultAvgSec}s/Q
+                  {resultDelta ? ` (${formatDelta(resultDelta.avgSecDelta, 's')})` : ''} ·{' '}
+                  {result.disclaimer}
+                </p>
               </div>
             </div>
             <button
@@ -141,9 +195,18 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-[#D8CFFA] bg-[#F2EDFF] p-5">
-              <div className="text-xs font-bold text-[#352275]">Reading &amp; Writing Estimate</div>
+              <div className="text-xs font-bold text-[#352275]">Reading &amp; Writing Practice Estimate</div>
               <div className="mt-1 font-display text-2xl font-bold tabular-nums text-[#26234C]">
                 {result.rwEstimatedScore} / 800
+                {resultDelta && (
+                  <span
+                    className={`ml-2 text-sm font-extrabold ${
+                      resultDelta.rwDelta >= 0 ? 'text-[#15805D]' : 'text-[#BE123C]'
+                    }`}
+                  >
+                    ({formatDelta(resultDelta.rwDelta)})
+                  </span>
+                )}
               </div>
               <div className="mt-2 text-xs tabular-nums text-[#4B4E6D]">
                 Mod 1: {result.rwModule1Correct}/{result.rwModule1Total} · Routed to{' '}
@@ -157,9 +220,18 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
               )}
             </div>
             <div className="rounded-2xl border border-[#B9DDFB] bg-[#E0F2FE] p-5">
-              <div className="text-xs font-bold text-[#0F4C81]">Math Estimate</div>
+              <div className="text-xs font-bold text-[#0F4C81]">Math Practice Estimate</div>
               <div className="mt-1 font-display text-2xl font-bold tabular-nums text-[#26234C]">
                 {result.mathEstimatedScore} / 800
+                {resultDelta && (
+                  <span
+                    className={`ml-2 text-sm font-extrabold ${
+                      resultDelta.mathDelta >= 0 ? 'text-[#15805D]' : 'text-[#BE123C]'
+                    }`}
+                  >
+                    ({formatDelta(resultDelta.mathDelta)})
+                  </span>
+                )}
               </div>
               <div className="mt-2 text-xs tabular-nums text-[#4B4E6D]">
                 Mod 1: {result.mathModule1Correct}/{result.mathModule1Total} · Routed to{' '}
@@ -185,6 +257,7 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
                 const dom = DOMAINS.find((d) => d.id === domId);
                 const world = getDomainWorld(domId);
                 const pct = Math.round((stats.correct / Math.max(1, stats.total)) * 100);
+                const domDelta = resultDelta?.domainDeltas[domId];
                 return (
                   <div
                     key={domId}
@@ -199,6 +272,15 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
                     </div>
                     <span className="math-expr font-bold tabular-nums text-[#26234C]">
                       {stats.correct}/{stats.total} ({pct}%)
+                      {domDelta !== undefined && (
+                        <span
+                          className={`ml-1.5 text-[11px] font-extrabold ${
+                            domDelta >= 0 ? 'text-[#15805D]' : 'text-[#BE123C]'
+                          }`}
+                        >
+                          {formatDelta(domDelta, '%')}
+                        </span>
+                      )}
                     </span>
                   </div>
                 );
@@ -285,13 +367,13 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl space-y-2">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#5B45B8]">
-              <Sparkles className="h-3.5 w-3.5" /> Full-Length Digital SAT Simulation
+              <Sparkles className="h-3.5 w-3.5" /> {dailyMock.title} · {dailyMock.mockId}
             </div>
             <h1 className="font-display text-2xl font-bold text-[#26234C] sm:text-3xl">
-              98-Question Adaptive Exam Simulator
+              Daily Full-Length Adaptive SAT Mock
             </h1>
             <p className="text-sm leading-relaxed text-[#4B4E6D]">
-              Follows the official Digital SAT timing and two-stage adaptive structure: 2 Reading &amp; Writing modules, a 10-minute intermission break, and 2 Math modules with a built-in safe calculator, official reference sheet, choice eliminator, and review flags. Progress auto-saves after every answer.
+              Fresh date-seeded 98-question rotation for {formatReadableDateKey(dailyMock.mockDate)}. Follows official Digital SAT timing and two-stage adaptive structure: 2 Reading &amp; Writing modules, a 10-minute intermission break, and 2 Math modules with built-in safe calculator, official reference sheet, choice eliminator, and review flags.
             </p>
           </div>
           <div className="hidden shrink-0 sm:block">
@@ -379,29 +461,49 @@ export function ExamSimulatorView({ state, onSaveExamResult }: ExamSimulatorView
 
       {state.examHistory.length > 0 && (
         <div className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#26234C]">Previous Simulated Exams</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-[#26234C]">Previous Simulated Exams</h2>
+            <span className="text-xs text-[#6C6E8A]">All scores are practice estimates (changes shown vs prior mock)</span>
+          </div>
           <div className="space-y-2.5">
-            {state.examHistory.map((ex) => (
-              <div
-                key={ex.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EDE4D8] bg-white px-5 py-4 text-sm shadow-xs"
-              >
-                <div>
-                  <div className="font-bold text-[#26234C]">{ex.title}</div>
-                  <div className="text-xs text-[#6C6E8A]">
-                    {ex.completedAt.slice(0, 10)} · RW Mod 2: {ex.rwModule2Route === 'higher' ? '2B (Higher)' : '2A (Standard)'} · Math Mod 2: {ex.mathModule2Route === 'higher' ? '2B (Higher)' : '2A (Standard)'}
+            {state.examHistory.map((ex, idx) => {
+              const prevEx = state.examHistory[idx + 1] ?? null;
+              const delta = computeMockDeltas(ex, prevEx);
+              const accPct = getExamAccuracyPct(ex);
+              const avgSec = getExamAvgSecondsPerQuestion(ex);
+              return (
+                <div
+                  key={ex.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EDE4D8] bg-white px-5 py-4 text-sm shadow-xs"
+                >
+                  <div>
+                    <div className="font-bold text-[#26234C]">{ex.title}</div>
+                    <div className="text-xs text-[#6C6E8A] tabular-nums">
+                      {(ex.mockDate ?? ex.completedAt.slice(0, 10))} · Acc {accPct}% · Avg {avgSec}s/Q · RW {ex.rwModule2Route === 'higher' ? '2B' : '2A'} · Math {ex.mathModule2Route === 'higher' ? '2B' : '2A'}
+                    </div>
+                  </div>
+                  <div className="text-right tabular-nums">
+                    <div className="font-display text-lg font-bold text-[#352275]">
+                      {ex.totalEstimatedScore} / 1600
+                      {delta && (
+                        <span
+                          className={`ml-2 text-xs font-extrabold ${
+                            delta.totalDelta >= 0 ? 'text-[#15805D]' : 'text-[#BE123C]'
+                          }`}
+                        >
+                          ({formatDelta(delta.totalDelta)})
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-[#6C6E8A]">
+                      Est. RW {ex.rwEstimatedScore}
+                      {delta ? ` (${formatDelta(delta.rwDelta)})` : ''} · Math {ex.mathEstimatedScore}
+                      {delta ? ` (${formatDelta(delta.mathDelta)})` : ''}
+                    </div>
                   </div>
                 </div>
-                <div className="text-right tabular-nums">
-                  <div className="font-display text-lg font-bold text-[#352275]">
-                    {ex.totalEstimatedScore} / 1600
-                  </div>
-                  <div className="text-xs text-[#6C6E8A]">
-                    Est. RW {ex.rwEstimatedScore} · Math {ex.mathEstimatedScore}
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

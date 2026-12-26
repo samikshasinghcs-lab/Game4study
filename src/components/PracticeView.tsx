@@ -3,11 +3,13 @@ import {
   ArrowLeft,
   ArrowRight,
   BookMarked,
+  BookOpen,
   Brain,
   Calculator,
   CheckCircle2,
   Clock,
   Crosshair,
+  Flame,
   Gauge,
   HelpCircle,
   RotateCcw,
@@ -19,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DOMAINS, SKILLS } from '../data/curriculum.ts';
+import { OFFICIAL_SAT_TOPICS_30 } from '../data/satTaxonomy.ts';
 import { stripAnswerKey } from '../data/questions.ts';
 import { evaluateSafeArithmetic } from '../lib/diagnosticEngine.ts';
 import { evaluateAnswer } from '../lib/evaluator.ts';
@@ -31,8 +34,10 @@ import {
   getOfficialSatSkills,
   rankWeakestSatSkills,
   selectAdaptiveTrainingNext,
+  selectHardSatSet,
   selectMistakeHunterSet,
   selectMixedPracticeSet,
+  selectMixedSubjectSet,
   selectPrecisionTrainingSet,
   selectTimedSprintSet,
   selectWeaknessHunterSet,
@@ -91,6 +96,9 @@ const MODE_ICONS: Record<DrillModeId, typeof Crosshair> = {
   weakness_hunter: ShieldAlert,
   timed_sprint: Timer,
   mixed_practice: Shuffle,
+  mixed_math: Calculator,
+  mixed_rw: BookOpen,
+  hard_sat: Flame,
   mistake_hunter: RotateCcw,
   precision_training: Crosshair,
   adaptive_training: Gauge,
@@ -100,8 +108,8 @@ function drillModeToLegacyGameMode(id: DrillModeId): GameMode {
   if (id === 'timed_sprint') return 'speedrun';
   if (id === 'mistake_hunter') return 'detective';
   if (id === 'weakness_hunter') return 'quest';
-  if (id === 'mixed_practice') return 'puzzle';
-  if (id === 'precision_training') return 'boss';
+  if (id === 'mixed_practice' || id === 'mixed_math' || id === 'mixed_rw') return 'puzzle';
+  if (id === 'precision_training' || id === 'hard_sat') return 'boss';
   return 'practice';
 }
 
@@ -137,6 +145,8 @@ export function PracticeView({
   const [sprintCount, setSprintCount] = useState<number>(5);
   const [customCountInput, setCustomCountInput] = useState<string>('12');
   const [sprintSubject, setSprintSubject] = useState<'all' | 'math' | 'rw'>('all');
+  const [mixedSubjectCount, setMixedSubjectCount] = useState<number>(8);
+  const [hardSubject, setHardSubject] = useState<'all' | 'math' | 'rw'>('all');
   const [precisionSkillId, setPrecisionSkillId] = useState<string>(
     initialSkillId && officialSkills.some((s) => s.id === initialSkillId)
       ? initialSkillId
@@ -241,6 +251,18 @@ export function PracticeView({
       cfg.timeLimitSeconds = sprint.timeLimitSeconds;
     } else if (modeId === 'mixed_practice') {
       qs = selectMixedPracticeSet(drillBank, 10, seed);
+      cfg.questionCount = qs.length;
+    } else if (modeId === 'mixed_math') {
+      qs = selectMixedSubjectSet(drillBank, 'math', mixedSubjectCount, seed);
+      cfg.subject = 'math';
+      cfg.questionCount = qs.length;
+    } else if (modeId === 'mixed_rw') {
+      qs = selectMixedSubjectSet(drillBank, 'rw', mixedSubjectCount, seed);
+      cfg.subject = 'rw';
+      cfg.questionCount = qs.length;
+    } else if (modeId === 'hard_sat') {
+      qs = selectHardSatSet(drillBank, 8, hardSubject, seed);
+      cfg.subject = hardSubject;
       cfg.questionCount = qs.length;
     } else if (modeId === 'mistake_hunter') {
       const mh = selectMistakeHunterSet(drillBank, state, 6, new Date().toISOString(), seed);
@@ -458,10 +480,10 @@ export function PracticeView({
                 <span>Drill · Deliberate SAT Skill Training</span>
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#26234C]">
-                Six Focused Ways to Train Like Test Day
+                Nine Focused Ways to Train Like Test Day
               </h1>
               <p className="text-sm leading-relaxed text-[#4B4E6D]">
-                Every mode pulls exclusively from the verified SAT question bank ({drillBank.length} items) with zero elementary filler. Pick a mode based on what you need to sharpen right now.
+                Every mode pulls exclusively from the Dedicated Drill Bank ({drillBank.length} original items, separate from Learn) with zero elementary filler. Pick a mode based on what you need to sharpen right now.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-xs font-semibold">
@@ -477,7 +499,7 @@ export function PracticeView({
           </div>
         </section>
 
-        {/* 6 Distinct Mode Cards */}
+        {/* 9 Distinct Mode Cards */}
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {DRILL_MODES.map((m) => {
             const Icon = MODE_ICONS[m.id];
@@ -620,7 +642,7 @@ export function PracticeView({
           )}
 
           {selectedMode === 'precision_training' && (
-            <div className="border-t border-[#EDE4D8] pt-4 space-y-2">
+            <div className="border-t border-[#EDE4D8] pt-4 space-y-3">
               <label htmlFor="precision-skill-select" className="block text-xs font-bold text-[#4B4E6D]">
                 Select exact SAT skill to master (ramps difficulty upward step by step)
               </label>
@@ -639,6 +661,78 @@ export function PracticeView({
                   );
                 })}
               </select>
+              {(() => {
+                const matchingTopics = OFFICIAL_SAT_TOPICS_30.filter(
+                  (t) => t.parentSkillId === precisionSkillId,
+                );
+                if (matchingTopics.length === 0) return null;
+                return (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {matchingTopics.map((topic) => (
+                      <div
+                        key={topic.id}
+                        className="rounded-xl border border-[#F3D27A] bg-[#FFF7D6]/45 px-3 py-2 text-xs"
+                      >
+                        <div className="font-bold text-[#5C3806]">{topic.title}</div>
+                        <div className="mt-0.5 text-[11px] text-[#4B4E6D]">
+                          {topic.subskills.slice(0, 2).join(' · ')}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {(selectedMode === 'mixed_math' || selectedMode === 'mixed_rw') && (
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#EDE4D8] pt-4 text-xs text-[#4B4E6D]">
+              <div>
+                Rotates evenly across all 4 official{' '}
+                <strong>{selectedMode === 'mixed_math' ? 'Math' : 'Reading & Writing'}</strong>{' '}
+                domains using dedicated Drill questions.
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold">Set size:</span>
+                {[8, 12].map((cnt) => (
+                  <button
+                    key={cnt}
+                    type="button"
+                    onClick={() => setMixedSubjectCount(cnt)}
+                    className={`min-h-[36px] rounded-xl border px-3 py-1 text-xs font-bold ${
+                      mixedSubjectCount === cnt
+                        ? 'border-[#26234C] bg-[#26234C] text-white'
+                        : 'border-[#DFD5C8] bg-white text-[#4B4E6D]'
+                    }`}
+                  >
+                    {cnt} Qs
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {selectedMode === 'hard_sat' && (
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#EDE4D8] pt-4 text-xs text-[#4B4E6D]">
+              <div>
+                Strictly <strong>Hard &amp; Very Hard</strong> multi-step Digital SAT items only—no Easy or Medium filler.
+              </div>
+              <div className="flex items-center gap-1.5">
+                {(['all', 'math', 'rw'] as const).map((sub) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setHardSubject(sub)}
+                    className={`min-h-[36px] rounded-xl border px-3 py-1 text-xs font-bold ${
+                      hardSubject === sub
+                        ? 'border-[#9F1239] bg-[#FFE4EC] text-[#6E0D28]'
+                        : 'border-[#DFD5C8] bg-white text-[#4B4E6D]'
+                    }`}
+                  >
+                    {sub === 'all' ? 'Mixed Math + RW' : sub === 'math' ? 'Hard Math' : 'Hard RW'}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

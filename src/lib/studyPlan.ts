@@ -404,38 +404,38 @@ export function assessFeasibility(params: {
 export function buildDailySchedule(dailyMinutes: number): DailyStudyBlock[] {
   const mins = Math.max(15, Math.min(480, Math.round(dailyMinutes)));
   if (mins <= 35) {
-    const warmup = 5;
-    const practice = Math.max(10, Math.round(mins * 0.5));
-    const review = mins - warmup - practice;
+    const lesson = Math.round(mins * 0.35);
+    const challenge = Math.round(mins * 0.3);
+    const review = Math.max(5, mins - lesson - challenge);
     return [
-      { label: 'Spaced Warm-up', minutes: warmup, activityType: 'warmup', description: 'Quick recall on one earlier skill so it stays fresh.' },
-      { label: 'Focused Practice', minutes: practice, activityType: 'practice', description: 'Targeted questions on today’s priority skill.' },
-      { label: 'Gentle Review', minutes: review, activityType: 'review', description: 'Check why each wrong choice missed the mark.' },
+      { label: 'Concept Lesson', minutes: lesson, activityType: 'lesson', description: 'Study one official SAT topic in Learn with worked examples.' },
+      { label: 'Daily Hard Challenge', minutes: challenge, activityType: 'daily_challenge', description: 'Tackle today’s date-seeded Hard/Very Hard SAT mini-set.' },
+      { label: 'Error Review', minutes: review, activityType: 'review', description: 'Check explanations and note recurring misconceptions.' },
     ];
   }
   if (mins <= 75) {
-    const warmup = 8;
-    const lesson = Math.round(mins * 0.3);
-    const practice = Math.round(mins * 0.38);
-    const review = mins - warmup - lesson - practice;
+    const lesson = Math.round(mins * 0.28);
+    const practice = Math.round(mins * 0.32);
+    const challenge = Math.round(mins * 0.2);
+    const review = Math.max(8, mins - lesson - practice - challenge);
     return [
-      { label: 'Warm-up Recall', minutes: warmup, activityType: 'warmup', description: '2–3 quick problems from yesterday’s topic.' },
-      { label: 'Concept Lesson', minutes: lesson, activityType: 'lesson', description: 'First-principles idea + Signal & Response clue.' },
-      { label: 'Guided Practice', minutes: practice, activityType: 'practice', description: 'Apply the concept step by step across mixed items.' },
-      { label: 'Mistake Check', minutes: review, activityType: 'review', description: 'Write one short takeaway per slip so it sticks.' },
+      { label: 'Structured Learn', minutes: lesson, activityType: 'lesson', description: 'Build one official skill across Easy → Hard with strategies.' },
+      { label: 'Dedicated Drill', minutes: practice, activityType: 'practice', description: 'Practice fresh non-Learn questions in Weakness or Topic Drill.' },
+      { label: 'Daily Hard Challenge', minutes: challenge, activityType: 'daily_challenge', description: 'Complete today’s rotating Hard & Very Hard SAT set.' },
+      { label: 'Mistake Check', minutes: review, activityType: 'review', description: 'Log slips and inspect weak domains in your Plan.' },
     ];
   }
-  const warmup = 10;
-  const lesson = Math.round(mins * 0.25);
-  const practice = Math.round(mins * 0.3);
-  const timed = Math.round(mins * 0.2);
-  const review = Math.max(10, mins - warmup - lesson - practice - timed);
+  const lesson = Math.round(mins * 0.22);
+  const practice = Math.round(mins * 0.26);
+  const challenge = Math.round(mins * 0.16);
+  const mock = Math.round(mins * 0.24);
+  const review = Math.max(10, mins - lesson - practice - challenge - mock);
   return [
-    { label: 'Warm-up Recall', minutes: warmup, activityType: 'warmup', description: 'Light spaced repetition to wake up core patterns.' },
-    { label: 'Deep Concept Study', minutes: lesson, activityType: 'lesson', description: 'Interactive lesson + worked example verification.' },
-    { label: 'Untimed Mastery Set', minutes: practice, activityType: 'practice', description: 'Build accuracy and explain why each step holds.' },
-    { label: 'Timed Mini-Drill', minutes: timed, activityType: 'timed', description: 'Practice pacing without rushing comprehension.' },
-    { label: 'Error Analysis', minutes: review, activityType: 'review', description: 'Log slips, revisit weak traps, and rest easy.' },
+    { label: 'Structured Learn', minutes: lesson, activityType: 'lesson', description: 'Deep topic study across all 4 difficulty levels.' },
+    { label: 'Dedicated Drill', minutes: practice, activityType: 'practice', description: 'Adaptive, Mixed Math/RW, or Hard SAT drill session.' },
+    { label: 'Daily Hard Challenge', minutes: challenge, activityType: 'daily_challenge', description: 'Fresh daily Hard/Very Hard cross-domain challenge.' },
+    { label: 'Daily Mock Exam', minutes: mock, activityType: 'mock_exam', description: 'Run a timed adaptive Digital SAT module or full daily mock.' },
+    { label: 'Error & Delta Review', minutes: review, activityType: 'review', description: 'Track score deltas, pacing, and misconception patterns.' },
   ];
 }
 

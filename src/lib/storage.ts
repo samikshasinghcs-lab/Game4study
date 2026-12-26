@@ -37,6 +37,7 @@ export function createInitialStudentState(): StudentState {
     drillMistakeQueue: [],
     drillReturnContext: null,
     foundationProgress: {},
+    dailyChallengeHistory: [],
   };
 }
 
@@ -64,6 +65,9 @@ export function loadLocalStudentState(): StudentState {
         parsed.foundationProgress && typeof parsed.foundationProgress === 'object'
           ? parsed.foundationProgress
           : {},
+      dailyChallengeHistory: Array.isArray(parsed.dailyChallengeHistory)
+        ? parsed.dailyChallengeHistory
+        : [],
     };
   } catch {
     return createInitialStudentState();

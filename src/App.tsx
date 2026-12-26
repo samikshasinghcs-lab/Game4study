@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, logOut, optionalAuthFetch, signInWithGoogle } from './lib/firebase.ts';
 import { SEED_QUESTIONS } from './data/questions.ts';
+import { getDrillBankWithVerifiedImports } from './data/drillBank/index.ts';
 import { getSharedSatBankWithImports } from './data/sharedSatBank.ts';
 import { SKILLS } from './data/curriculum.ts';
 import { calculateLevelFromXp, updateSkillMastery } from './lib/adaptive.ts';
@@ -17,6 +18,7 @@ import { ShikoProvider } from './context/ShikoContext.tsx';
 import { ShikoCompanion } from './components/ShikoCompanion.tsx';
 import { OnboardingFlow } from './components/OnboardingFlow.tsx';
 import type {
+  DailyChallengeSessionRecord,
   DiagnosticSnapshot,
   DrillAttemptRecord,
   DrillErrorType,
@@ -35,6 +37,7 @@ import type {
 } from './types/sat.ts';
 import { TopNav, type NavTab } from './components/TopNav.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
+import { DailyChallengeView } from './components/DailyChallengeView.tsx';
 import { FoundationsLabView } from './components/FoundationsLabView.tsx';
 import { LearnView } from './components/LearnView.tsx';
 import { PracticeView } from './components/PracticeView.tsx';
@@ -118,8 +121,14 @@ export default function App() {
     }));
   }, [state.importedQuestions, state.customQuestionStatuses]);
 
-  const drillBank: LearnQuestion[] = useMemo(
+  const learnBank: LearnQuestion[] = useMemo(
     () => getSharedSatBankWithImports(state.importedQuestions),
+    [state.importedQuestions],
+  );
+
+  // Dedicated original Drill Bank — strictly separate from Learn (0 overlap)
+  const drillBank: LearnQuestion[] = useMemo(
+    () => getDrillBankWithVerifiedImports(state.importedQuestions),
     [state.importedQuestions],
   );
 
@@ -642,6 +651,64 @@ export default function App() {
     });
   };
 
+  const handleSaveDailyChallenge = (record: DailyChallengeSessionRecord) => {
+    setState((prev) => {
+      const existing = (prev.dailyChallengeHistory ?? []).filter(
+        (h) => h.dateKey !== record.dateKey,
+      );
+      const nextHistory = [record, ...existing].slice(0, 60);
+      const nextXp = prev.xp + record.xpEarned;
+      const newRecent = record.attempts.map((a) => ({
+        questionId: a.questionId,
+        skillId: a.skillId,
+        domainId: a.domainId,
+        isCorrect: a.isCorrect,
+        mode: 'practice' as GameMode,
+        responseTimeSeconds: a.responseTimeSeconds,
+        timestamp: record.completedAt,
+      }));
+      const nextMastery = { ...prev.mastery };
+      for (const a of record.attempts) {
+        nextMastery[a.skillId] = updateSkillMastery(nextMastery[a.skillId], {
+          skillId: a.skillId,
+          domainId: a.domainId,
+          archetypeId: a.skillId,
+          isCorrect: a.isCorrect,
+          difficulty: 'advanced',
+          misconceptionTag: a.misconceptionTag,
+        });
+      }
+      const nextMistakes = [
+        ...record.attempts
+          .filter((a) => !a.isCorrect)
+          .map((a) => ({
+            id: `mst_dch_${Date.now()}_${a.questionId}`,
+            questionId: a.questionId,
+            questionText: `Daily Hard Challenge (${record.dateKey}) — ${a.questionId}`,
+            skillId: a.skillId,
+            domainId: a.domainId,
+            submittedAnswer: a.submittedAnswer,
+            correctAnswer: a.correctAnswer,
+            misconceptionTag: a.misconceptionTag ?? 'reasoning_check_needed',
+            explanationSummary: 'Review this Daily Hard Challenge item inside Daily history.',
+            reviewed: false,
+            createdAt: record.completedAt,
+          })),
+        ...prev.mistakes,
+      ].slice(0, 60);
+
+      return {
+        ...prev,
+        xp: nextXp,
+        level: calculateLevelFromXp(nextXp).level,
+        mastery: nextMastery,
+        recentAttempts: [...newRecent, ...prev.recentAttempts].slice(0, 120),
+        mistakes: nextMistakes,
+        dailyChallengeHistory: nextHistory,
+      };
+    });
+  };
+
   const handleCompleteDiagnostic = (estMath: number, estRw: number) => {
     setState((prev) => {
       const hasBaseline =
@@ -855,7 +922,7 @@ export default function App() {
               {activeTab === 'learn' && (
                 <LearnView
                   state={state}
-                  questions={drillBank}
+                  questions={learnBank}
                   initialDomainId={learnDomainId}
                   initialSkillId={learnSkillId}
                   restoreContext={pendingLearnRestore}
@@ -899,6 +966,24 @@ export default function App() {
                     setTutorAttempt(attempt);
                     setTutorTopic(SKILLS.find((s) => s.id === q.skillId)?.name);
                     setTutorSkillName(SKILLS.find((s) => s.id === q.skillId)?.name);
+                    setTutorOpen(true);
+                  }}
+                />
+              )}
+
+              {activeTab === 'daily' && (
+                <DailyChallengeView
+                  state={state}
+                  onSaveDailyChallenge={handleSaveDailyChallenge}
+                  onNavigateToDrill={() => setActiveTab('practice')}
+                  onNavigateToExam={() => setActiveTab('simulator')}
+                  onOpenTutorForQuestion={(q, attempt) => {
+                    setTutorQuestion(q);
+                    setTutorAttempt(attempt);
+                    const skName = SKILLS.find((s) => s.id === q.skillId)?.name;
+                    setTutorTopic(skName);
+                    setTutorSkillName(skName);
+                    setTutorInitialPrompt(undefined);
                     setTutorOpen(true);
                   }}
                 />

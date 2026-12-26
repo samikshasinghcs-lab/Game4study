@@ -48,6 +48,9 @@ export type DrillModeId =
   | 'weakness_hunter'
   | 'timed_sprint'
   | 'mixed_practice'
+  | 'mixed_math'
+  | 'mixed_rw'
+  | 'hard_sat'
   | 'mistake_hunter'
   | 'precision_training'
   | 'adaptive_training';
@@ -420,6 +423,10 @@ export interface ExamSessionSummary {
   mathTheta?: number;
   mathSe?: number;
   unansweredCount?: number;
+  mockDate?: string;
+  accuracyPct?: number;
+  avgSecondsPerQuestion?: number;
+  examKind?: 'diagnostic' | 'daily_mock';
 }
 
 export type DiagnosticConfidence = 'low' | 'medium' | 'high';
@@ -545,7 +552,7 @@ export interface FeasibilityAssessment {
 export interface DailyStudyBlock {
   label: string;
   minutes: number;
-  activityType: 'warmup' | 'lesson' | 'practice' | 'review' | 'timed';
+  activityType: 'warmup' | 'lesson' | 'practice' | 'review' | 'timed' | 'daily_challenge' | 'mock_exam';
   description: string;
 }
 
@@ -657,5 +664,34 @@ export interface StudentState {
   drillMistakeQueue?: DrillMistakeQueueEntry[];
   drillReturnContext?: DrillReturnContext | null;
   foundationProgress?: Record<string, FoundationLessonProgress>;
+  dailyChallengeHistory?: DailyChallengeSessionRecord[];
+}
+
+export interface DailyChallengeAttemptRecord {
+  questionId: string;
+  subject: 'math' | 'rw';
+  domainId: string;
+  skillId: string;
+  difficulty: LearnDifficulty;
+  format: QuestionFormat;
+  submittedAnswer: string;
+  correctAnswer: string;
+  isCorrect: boolean;
+  responseTimeSeconds: number;
+  misconceptionTag: string | null;
+}
+
+export interface DailyChallengeSessionRecord {
+  dateKey: string; // YYYY-MM-DD
+  completedAt: string;
+  attempts: DailyChallengeAttemptRecord[];
+  totalQuestions: number;
+  correctCount: number;
+  accuracyPct: number;
+  totalTimeSeconds: number;
+  avgTimeSeconds: number;
+  domainsCovered: string[];
+  recurringMistakeTags: string[];
+  xpEarned: number;
 }
 

@@ -63,6 +63,42 @@ export const DRILL_MODES: DrillModeMeta[] = [
     deepTextHex: '#1A3A78',
   },
   {
+    id: 'mixed_math',
+    title: 'Mixed Math',
+    tagline: 'All four official SAT Math domains',
+    description:
+      'Blends Algebra, Advanced Math, Data Analysis, and Geometry & Trig with both MCQ and Student-Produced Response items.',
+    defaultCount: 8,
+    accentHex: '#0F7B78',
+    softHex: '#E7F9F4',
+    borderHex: '#8ED6C4',
+    deepTextHex: '#0D4A49',
+  },
+  {
+    id: 'mixed_rw',
+    title: 'Mixed Reading & Writing',
+    tagline: 'All four official SAT RW domains',
+    description:
+      'Blends Information & Ideas, Craft & Structure, Expression of Ideas, and Standard English Conventions in randomized order.',
+    defaultCount: 8,
+    accentHex: '#7C3AED',
+    softHex: '#F3EEFF',
+    borderHex: '#C9B6FA',
+    deepTextHex: '#3B1878',
+  },
+  {
+    id: 'hard_sat',
+    title: 'Hard SAT Practice',
+    tagline: 'Hard & Very Hard multi-step reasoning',
+    description:
+      'Draws strictly from Hard and Very Hard verified Digital SAT problems requiring multi-step deduction, interpretation, and precision.',
+    defaultCount: 8,
+    accentHex: '#9F1239',
+    softHex: '#FFE4EC',
+    borderHex: '#F5B0C4',
+    deepTextHex: '#6E0D28',
+  },
+  {
     id: 'mistake_hunter',
     title: 'Mistake Hunter',
     tagline: 'Proves you fixed past mistakes',
@@ -76,10 +112,10 @@ export const DRILL_MODES: DrillModeMeta[] = [
   },
   {
     id: 'precision_training',
-    title: 'Precision Training',
-    tagline: 'Deep single-skill accuracy ladder',
+    title: 'Topic & Skill Practice',
+    tagline: 'Deep targeted topic accuracy ladder',
     description:
-      'Focuses strictly on one chosen SAT skill, ramping gradually from foundational SAT items upward while flagging careless vs conceptual slips.',
+      'Focuses strictly on one chosen SAT skill or official topic, ramping gradually from Easy SAT items up to Very Hard.',
     defaultCount: 6,
     accentHex: '#B4690E',
     softHex: '#FFF7D6',
@@ -387,6 +423,80 @@ export function selectMixedPracticeSet(
 
   // Final shuffle so sequence of skills is never predictable
   return deterministicShuffle(picked, `${seed}-order-${picked.length}`);
+}
+
+/**
+ * 3b. Mixed Math / Mixed RW — rotates evenly across all 4 official domains of one section.
+ */
+export function selectMixedSubjectSet(
+  bank: LearnQuestion[],
+  subject: 'math' | 'rw',
+  count: number,
+  seed = `mixed-${subject}`,
+): LearnQuestion[] {
+  const clamped = Math.max(1, Math.min(40, Math.round(count)));
+  const subjectDomains = [...OFFICIAL_SAT_DOMAINS].filter((d) =>
+    subject === 'math' ? d.startsWith('math_') : d.startsWith('rw_'),
+  );
+  const byDomain = subjectDomains.map((domId) =>
+    deterministicShuffle(
+      bank.filter((q) => q.subject === subject && q.domainId === domId),
+      `${seed}-${domId}`,
+    ),
+  );
+  const picked: LearnQuestion[] = [];
+  const used = new Set<string>();
+  let round = 0;
+  while (picked.length < clamped && round < 20) {
+    let added = false;
+    for (const list of byDomain) {
+      if (picked.length >= clamped) break;
+      const item = list[round];
+      if (item && !used.has(item.id)) {
+        picked.push(item);
+        used.add(item.id);
+        added = true;
+      }
+    }
+    if (!added) break;
+    round += 1;
+  }
+  return deterministicShuffle(picked, `${seed}-final-${picked.length}`);
+}
+
+/**
+ * 3c. Hard SAT Practice — strictly hard and very_hard verified SAT questions only.
+ */
+export function selectHardSatSet(
+  bank: LearnQuestion[],
+  count: number,
+  subject: 'all' | 'math' | 'rw' = 'all',
+  seed = 'hard-sat',
+): LearnQuestion[] {
+  const clamped = Math.max(1, Math.min(40, Math.round(count)));
+  const hardPool = bank.filter(
+    (q) =>
+      (q.learnDifficulty === 'hard' || q.learnDifficulty === 'very_hard') &&
+      (subject === 'all' || q.subject === subject),
+  );
+  const shuffled = deterministicShuffle(hardPool, `${seed}-${subject}`);
+  if (subject !== 'all') return shuffled.slice(0, clamped);
+
+  const mathHard = shuffled.filter((q) => q.subject === 'math');
+  const rwHard = shuffled.filter((q) => q.subject === 'rw');
+  const picked: LearnQuestion[] = [];
+  const used = new Set<string>();
+  for (let i = 0; i < Math.max(mathHard.length, rwHard.length) && picked.length < clamped; i += 1) {
+    if (mathHard[i] && !used.has(mathHard[i].id) && picked.length < clamped) {
+      picked.push(mathHard[i]);
+      used.add(mathHard[i].id);
+    }
+    if (rwHard[i] && !used.has(rwHard[i].id) && picked.length < clamped) {
+      picked.push(rwHard[i]);
+      used.add(rwHard[i].id);
+    }
+  }
+  return picked.slice(0, clamped);
 }
 
 /**

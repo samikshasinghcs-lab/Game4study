@@ -41,8 +41,8 @@ function makeAttempt(overrides: Partial<DrillAttemptRecord>): DrillAttemptRecord
   };
 }
 
-test('Drill studio defines exactly 6 distinct deliberate-training modes', () => {
-  assert.equal(DRILL_MODES.length, 6);
+test('Drill studio defines exactly 9 distinct deliberate-training modes', () => {
+  assert.equal(DRILL_MODES.length, 9);
   const ids = new Set(DRILL_MODES.map((m) => m.id));
   assert.deepEqual(
     ids,
@@ -50,6 +50,9 @@ test('Drill studio defines exactly 6 distinct deliberate-training modes', () => 
       'weakness_hunter',
       'timed_sprint',
       'mixed_practice',
+      'mixed_math',
+      'mixed_rw',
+      'hard_sat',
       'mistake_hunter',
       'precision_training',
       'adaptive_training',
